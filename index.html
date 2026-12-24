@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Point of Care Ultrasound</title>
+  <meta property="og:title" content="Point of Care Ultrasound">
+  <meta property="og:type" content="website">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      background: #f0ebf8;
+      font-family: Roboto, Arial, sans-serif;
+      color: #202124;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; }
+    .card, .actions { max-width: 640px; margin-left: auto; margin-right: auto; }
+    .card.wide { max-width: none; }
+    #q-signature .error { display: block; visibility: hidden; }
+    #q-signature.invalid .error { visibility: visible; }
+    .statement p { font-size: 15px; line-height: 1.6; margin: 0 0 14px; }
+    .statement p:last-child { margin-bottom: 0; }
+    .wide h2 { font-size: 16px; font-weight: 500; line-height: 1.45; margin: 0 0 16px; }
+    .wide a { color: #673ab7; }
+    .lit { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5; }
+    .lit th, .lit td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid #dadce0; }
+    .lit thead th { border-bottom: 2px solid #673ab7; font-weight: 500; }
+    .lit tbody th { font-weight: 700; }
+    .note { font-size: 13px; line-height: 1.5; margin: 16px 0 0; }
+    details { margin-top: 12px; font-size: 13px; line-height: 1.5; }
+    summary { color: #673ab7; cursor: pointer; font-size: 14px; padding: 8px 0; }
+    details ol { margin: 4px 0 0; padding-left: 26px; }
+    details li { margin-bottom: 8px; overflow-wrap: anywhere; }
+    @media (max-width: 760px) {
+      .lit thead { display: none; }
+      .lit, .lit tbody, .lit tr, .lit th, .lit td { display: block; }
+      .lit { font-size: 14px; }
+      .lit tr { padding: 16px 0; border-bottom: 1px solid #dadce0; }
+      .lit tr:first-child { padding-top: 0; }
+      .lit th, .lit td { padding: 0; border: none; }
+      .lit tbody th { font-size: 16px; }
+      .lit td { margin-top: 8px; }
+      .lit td::before { content: attr(data-label); display: block; color: #5f6368; font-size: 12px; }
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      padding: 22px 24px;
+      margin-bottom: 12px;
+    }
+    .header { border-top: 10px solid #673ab7; }
+    h1 { font-size: 28px; font-weight: 400; margin: 0 0 8px; }
+    .req-note { color: #d93025; font-size: 14px; margin: 0; }
+    label { display: block; font-size: 16px; margin-bottom: 14px; }
+    label .star { color: #d93025; }
+    input[type="text"], input[type="tel"] {
+      width: 100%;
+      border: none;
+      border-bottom: 1px solid #dadce0;
+      font-size: 15px;
+      padding: 8px 0;
+      outline: none;
+      font-family: inherit;
+      background: transparent;
+    }
+    input:focus { border-bottom: 2px solid #673ab7; }
+    .hint { color: #5f6368; font-size: 13px; margin-top: 6px; }
+    .error { color: #d93025; font-size: 13px; margin-top: 8px; display: none; }
+    .card.invalid { border-color: #d93025; }
+    .card.invalid .error { display: block; }
+    .pad-wrap {
+      position: relative;
+      border: 1px dashed #9aa0a6;
+      border-radius: 6px;
+      background: #fafafa;
+      height: 220px;
+      touch-action: none;
+      overscroll-behavior: contain;
+    }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .pad-placeholder {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: #9aa0a6; font-size: 14px; pointer-events: none;
+    }
+    .pad-actions { margin-top: 8px; text-align: right; }
+    button {
+      font-family: inherit; font-size: 14px; border-radius: 4px; cursor: pointer;
+      padding: 9px 22px; border: none;
+    }
+    .btn-clear { background: transparent; color: #673ab7; padding: 6px 10px; }
+    .btn-submit { background: #673ab7; color: #fff; }
+    .btn-submit:disabled { opacity: .6; cursor: default; }
+    .actions { display: flex; align-items: center; gap: 16px; }
+    .form-error { color: #d93025; font-size: 14px; }
+    .done h2 { font-size: 24px; font-weight: 400; margin: 0 0 8px; }
+    .done p { margin: 0 0 12px; }
+    .link-btn { background: none; color: #673ab7; padding: 0; text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="formView">
+      <div class="card header">
+        <h1>Point of Care Ultrasound</h1>
+        <p class="req-note">* Indicates required question</p>
+      </div>
+
+      <div class="card statement">
+        <p>Point-of-Care Ultrasound (POCUS) refers to the use of bedside ultrasound by non-radiologist physicians, either to guide clinical interventions or as a complement to physical examination to improve diagnostic accuracy and clinical decision-making (supporting references are provided in the table at the end of this form).</p>
+        <p>Currently, the practice of POCUS by non-radiologist physicians is prohibited by the Kurdistan Radiologists Association. We, the undersigned, hereby express our support for allowing qualified non-radiologist physicians to use ultrasound in their clinical practice, provided they have received appropriate training and demonstrated the necessary competency. POCUS shall be used solely for clinical assessment and guidance of interventions, without additional charges to patients or issuance of formal radiological reports.</p>
+      </div>
+
+      <div class="card" id="q-name">
+        <label for="name">Full name <span class="star">*</span></label>
+        <input type="text" id="name" dir="auto" autocomplete="name" placeholder="Your answer" maxlength="200">
+        <div class="error">This is a required question</div>
+      </div>
+
+      <div class="card" id="q-specialty">
+        <label for="specialty">Specialty <span class="star">*</span></label>
+        <input type="text" id="specialty" dir="auto" placeholder="Your answer" maxlength="200">
+        <div class="error">This is a required question</div>
+      </div>
+
+      <div class="card" id="q-phone">
+        <label for="phone">Phone no. <span class="star">*</span></label>
+        <input type="tel" id="phone" dir="ltr" autocomplete="tel" inputmode="tel" placeholder="Your answer" maxlength="20">
+        <div class="error">Please enter a valid phone number (digits only)</div>
+      </div>
+
+      <div class="card wide">
+        <h2>Literature review of society documents on point-of-care ultrasound (POCUS) by medical specialty (n = 17 documents)</h2>
+        <table class="lit">
+          <colgroup><col style="width:12%"><col style="width:22%"><col style="width:17%"><col style="width:33%"><col style="width:16%"></colgroup>
+          <thead><tr><th scope="col">Specialty</th><th scope="col">Society and region</th><th scope="col">What they scan with POCUS</th><th scope="col">Exact words of the society (document, year, page)</th><th scope="col">Training needed</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Neurology</th><td data-label="Society and region"><strong>EAN and ESNCH</strong>: European Academy of Neurology with the European Society of Neurosonology and Cerebral Hemodynamics (Europe)</td><td data-label="What they scan with POCUS">Head, neck, nerve and muscle</td><td data-label="Exact words of the society (document, year, page)">“Neuro-POCUS should ideally be performed by a physician who has experience in clinical neurology, as well as in at least the specific area of neurosonology that is in question.” (POCUS report, 2022, page 3) <a href="https://doi.org/10.1055/a-1816-8548" target="_blank" rel="noopener">[1]</a></td><td data-label="Training needed">Experience in that area of ultrasound; no fixed number</td></tr>
+            <tr><th scope="row">Emergency medicine</th><td data-label="Society and region"><strong>ACEP</strong>: American College of Emergency Physicians (USA)</td><td data-label="What they scan with POCUS">15 uses, for example heart, lung, aorta, trauma, leg veins and pregnancy</td><td data-label="Exact words of the society (document, year, page)">“CUS [clinical ultrasound] examinations are typically performed and interpreted by emergency physicians …” (Ultrasound guidelines, 2023, page 2) <a href="https://doi.org/10.1016/j.annemergmed.2023.06.005" target="_blank" rel="noopener">[2]</a></td><td data-label="Training needed">25–50 scans for each use; 150–300 in total</td></tr>
+            <tr><th scope="row">Intensive care</th><td data-label="Society and region"><strong>ESICM</strong>: European Society of Intensive Care Medicine (Europe)</td><td data-label="What they scan with POCUS">Brain, lung, heart, abdomen and blood vessels</td><td data-label="Exact words of the society (document, year, page)">“… those basic ultrasound skills that intensivists should possess/acquire for the evaluation and management of critically ill patients” (Head-to-toe ultrasound consensus, 2021, page 15) <a href="https://doi.org/10.1007/s00134-021-06486-z" target="_blank" rel="noopener">[3]</a></td><td data-label="Training needed">Basic skills for every intensivist; no fixed number</td></tr>
+            <tr><th scope="row">Cardiology</th><td data-label="Society and region"><strong>ASE</strong>: American Society of Echocardiography (USA)</td><td data-label="What they scan with POCUS">Heart</td><td data-label="Exact words of the society (document, year, page)">“A cardiac POCUS exam is performed and interpreted by the patient’s treating clinician.” (Cardiac POCUS recommendations, 2024, journal page 814; page 816 says this can be a cardiologist) <a href="https://doi.org/10.1016/j.echo.2024.05.001" target="_blank" rel="noopener">[4]</a></td><td data-label="Training needed">Training suited to the scans done; no fixed number</td></tr>
+            <tr><th scope="row">Internal medicine</th><td data-label="Society and region"><strong>EFIM</strong>: European Federation of Internal Medicine (Europe)</td><td data-label="What they scan with POCUS">Heart, lung, abdomen, kidney, bladder and leg veins; guiding procedures</td><td data-label="Exact words of the society (document, year, page)">“The use of POCUS needs to be widespread in internal medicine departments, and to accomplish this we must encourage structured training.” (POCUS position paper, 2020, page 1) <a href="https://doi.org/10.1016/j.ejim.2019.11.016" target="_blank" rel="noopener">[5]</a></td><td data-label="Training needed">At least 150 supervised scans over 1–6 months</td></tr>
+            <tr><th scope="row">Hospital medicine</th><td data-label="Society and region"><strong>SHM</strong>: Society of Hospital Medicine (USA)</td><td data-label="What they scan with POCUS">Heart, lung, abdomen, blood vessels, muscle and joints; guiding procedures</td><td data-label="Exact words of the society (document, year, page)">“Many hospitalists incorporate point-of-care ultrasound (POCUS) into their daily practice to answer specific diagnostic questions or to guide performance of invasive bedside procedures.” (POCUS position statement, 2019, page 1) <a href="https://doi.org/10.12788/jhm.3079" target="_blank" rel="noopener">[6]</a></td><td data-label="Training needed">Hands-on training; no fixed number</td></tr>
+            <tr><th scope="row">Family medicine</th><td data-label="Society and region"><strong>WONCA Europe</strong>: World Organization of Family Doctors, European region (Europe)</td><td data-label="What they scan with POCUS">No fixed list; it depends on the country and local needs</td><td data-label="Exact words of the society (document, year, page)">“We recommend that all general practitioners receive training in POCUS that is tailored to the needs of their healthcare context.” (POCUS position paper, 2024, page 1) <a href="https://doi.org/10.1017/S1463423624000112" target="_blank" rel="noopener">[7]</a></td><td data-label="Training needed">Training during residency and in later courses; no fixed number</td></tr>
+            <tr><th scope="row">Anaesthesia and pain medicine</th><td data-label="Society and region"><strong>ASRA</strong>: American Society of Regional Anesthesia and Pain Medicine (USA)</td><td data-label="What they scan with POCUS">Airway, lung, stomach, heart and trauma scan</td><td data-label="Exact words of the society (document, year, page)">“Point-of-care ultrasound (POCUS) is a critical skill for all regional anesthesiologists and pain physicians …” (POCUS recommendations, 2021, page 1) <a href="https://doi.org/10.1136/rapm-2021-102561" target="_blank" rel="noopener">[8]</a></td><td data-label="Training needed">50 scans for each area (30 done, 20 reviewed); 150 for the heart (50 done, 100 reviewed)</td></tr>
+            <tr><th scope="row">Obstetrics and gynaecology</th><td data-label="Society and region"><strong>ISUOG</strong>: International Society of Ultrasound in Obstetrics and Gynecology (Worldwide)</td><td data-label="What they scan with POCUS">Early pregnancy, bleeding, position and heartbeat of the baby, gynaecological emergencies</td><td data-label="Exact words of the society (document, year, page)">“… recommendations regarding the appropriate use of PoCUS in Ob/Gyn in various clinical scenarios encountered by different healthcare professionals (e.g. emergency physicians, obstetrician-gynecologists, midwives, residents and family physicians).” (POCUS guideline, 2026, journal page 116) <a href="https://doi.org/10.1002/uog.70122" target="_blank" rel="noopener">[9]</a></td><td data-label="Training needed">Training and quality checks; no fixed number</td></tr>
+            <tr><th scope="row">Newborn care</th><td data-label="Society and region"><strong>AAP</strong>: American Academy of Pediatrics (USA)</td><td data-label="What they scan with POCUS">Lung, heart, abdomen and brain; guiding procedures</td><td data-label="Exact words of the society (document, year, page)">“POCUS refers to ultrasonography performed at the bedside by nonradiology and noncardiology practitioners to assist procedures and perform a time-sensitive assessment of the symptomatic patient …” (Newborn POCUS report, 2022, page 2) <a href="https://doi.org/10.1542/peds.2022-060053" target="_blank" rel="noopener">[10]</a></td><td data-label="Training needed">Training rules set by each hospital; no fixed number</td></tr>
+            <tr><th scope="row">Children’s intensive care</th><td data-label="Society and region"><strong>ESPNIC</strong>: European Society of Paediatric and Neonatal Intensive Care (Europe)</td><td data-label="What they scan with POCUS">Heart, lung, blood vessels, brain and abdomen</td><td data-label="Exact words of the society (document, year, page)">“Point-of-care ultrasound (POCUS) is nowadays an essential tool in critical care.” (POCUS guideline for critically ill newborns and children, 2020, page 1) <a href="https://doi.org/10.1186/s13054-020-2787-9" target="_blank" rel="noopener">[11]</a></td><td data-label="Training needed">Basic or advanced training, depending on the scan; no fixed number</td></tr>
+            <tr><th scope="row">Nephrology</th><td data-label="Society and region"><strong>IAPN</strong>: International Alliance for POCUS in Nephrology (Worldwide)</td><td data-label="What they scan with POCUS">Kidney, bladder, lung, heart, veins and dialysis access</td><td data-label="Exact words of the society (document, year, page)">“This position statement aims to guide nephrologists interested in utilizing and teaching POCUS, offering recommendations on training and competency standards …” (POCUS position statement, 2024, page 2) <a href="https://doi.org/10.1093/ckj/sfae245" target="_blank" rel="noopener">[12]</a></td><td data-label="Training needed">Structured practice over time; a number of scans alone is not enough</td></tr>
+            <tr><th scope="row">Surgery</th><td data-label="Society and region"><strong>ESTES</strong>: European Society for Trauma and Emergency Surgery (Europe)</td><td data-label="What they scan with POCUS">Gallbladder (acute cholecystitis)</td><td data-label="Exact words of the society (document, year, page)">“… we recommend that POCUS may be adopted as the primary imaging adjunct to surgeon-performed assessment of the patient with suspected AC [acute cholecystitis].” (POCUS consensus statement, 2020, page 1) <a href="https://doi.org/10.1007/s00068-019-01197-z" target="_blank" rel="noopener">[13]</a></td><td data-label="Training needed">At least 25 scans (number taken from the American emergency medicine rule)</td></tr>
+            <tr><th scope="row">Respiratory medicine</th><td data-label="Society and region"><strong>ERS</strong>: European Respiratory Society (Europe)</td><td data-label="What they scan with POCUS">Lung, pleura, chest wall and diaphragm; guiding procedures</td><td data-label="Exact words of the society (document, year, page)">“While the technique of TUS [thoracic ultrasound] originated with radiologists, it is increasingly being used by pulmonologists ‘at the bedside’ …” (Thoracic ultrasound statement, 2021, page 6 of the accepted version) <a href="https://doi.org/10.1183/13993003.01519-2020" target="_blank" rel="noopener">[14]</a></td><td data-label="Training needed">Tested competence, not a fixed number</td></tr>
+            <tr><th scope="row">Ear, nose and throat</th><td data-label="Society and region"><strong>AAO-HNS</strong>: American Academy of Otolaryngology-Head and Neck Surgery (USA)</td><td data-label="What they scan with POCUS">Neck, mouth, salivary glands, vocal folds, airway and blood vessels</td><td data-label="Exact words of the society (document, year, page)">“Otolaryngologists have been utilizing and interpreting point-of-care ultrasound use since 1993.” (Neck ultrasound position statement, revised 2025, web page, second paragraph) <a href="https://www.entnet.org/resource/position-statement-surgeon-performed-neck-ultrasound/" target="_blank" rel="noopener">[15]</a></td><td data-label="Training needed">Part of specialty training; no fixed number</td></tr>
+            <tr><th scope="row">Gastroenterology</th><td data-label="Society and region"><strong>AGA</strong>: American Gastroenterological Association (USA)</td><td data-label="What they scan with POCUS">Bowel (inflammatory bowel disease)</td><td data-label="Exact words of the society (document, year, page)">“IUS [intestinal ultrasound] has gained acceptance in IBD [inflammatory bowel disease] care for its ability to visualize disease activity and complications at the point of care …” (Clinical practice update, 2024, page 1; page 5: scan done by the gastroenterologist) <a href="https://doi.org/10.1016/j.cgh.2024.04.039" target="_blank" rel="noopener">[16]</a></td><td data-label="Training needed">Comprehensive training; example course: at least 40 patients</td></tr>
+            <tr><th scope="row">Every doctor</th><td data-label="Society and region"><strong>WFUMB</strong>: World Federation for Ultrasound in Medicine and Biology (Worldwide)</td><td data-label="What they scan with POCUS">General</td><td data-label="Exact words of the society (document, year, page)">“The ultimate goal is to incorporate PoC-US [POCUS] into daily clinical practice, making ultrasound examination available to every physician.” (POCUS position paper, 2017, page 6) <a href="https://doi.org/10.1016/j.ultrasmedbio.2016.06.021" target="_blank" rel="noopener">[17]</a></td><td data-label="Training needed">Training needed; no fixed number</td></tr>
+          </tbody>
+        </table>
+        <p class="note">The reliability of the cited journals was checked using a list of non-recommended journals [18].</p>
+        <details>
+          <summary>References (18)</summary>
+          <ol>
+            <li>Valaikiene J, Schlachetzki F, Azevedo E, Kaps M, Lochner P, Katsanos AH, et al. Point-of-Care Ultrasound in Neurology - Report of the EAN SPN/ESNCH/ERcNsono Neuro-POCUS Working Group. Ultraschall Med. 2022;43(4):354-366. <a href="https://doi.org/10.1055/a-1816-8548" target="_blank" rel="noopener">doi: 10.1055/a-1816-8548</a></li>
+            <li>American College of Emergency Physicians. Ultrasound Guidelines: Emergency, Point-of-Care, and Clinical Ultrasound Guidelines in Medicine. Ann Emerg Med. 2023;82(3):e115-e155. <a href="https://doi.org/10.1016/j.annemergmed.2023.06.005" target="_blank" rel="noopener">doi: 10.1016/j.annemergmed.2023.06.005</a></li>
+            <li>Robba C, Wong A, Poole D, Al Tayar A, Arntfield RT, Chew MS, et al. Basic ultrasound head-to-toe skills for intensivists in the general and neuro intensive care unit population: consensus and expert recommendations of the European Society of Intensive Care Medicine. Intensive Care Med. 2021;47(12):1347-1367. <a href="https://doi.org/10.1007/s00134-021-06486-z" target="_blank" rel="noopener">doi: 10.1007/s00134-021-06486-z</a></li>
+            <li>Kirkpatrick JN, Panebianco N, Díaz-Gómez JL, Adhikari S, Bremer ML, Bronshteyn YS, et al. Recommendations for Cardiac Point-of-Care Ultrasound Nomenclature. J Am Soc Echocardiogr. 2024;37(9):809-819. <a href="https://doi.org/10.1016/j.echo.2024.05.001" target="_blank" rel="noopener">doi: 10.1016/j.echo.2024.05.001</a></li>
+            <li>Torres-Macho J, Aro T, Bruckner I, Cogliati C, Gilja OH, Gurghean A, et al. Point-of-care ultrasound in internal medicine: A position paper by the ultrasound working group of the European federation of internal medicine. Eur J Intern Med. 2020;73:67-71. <a href="https://doi.org/10.1016/j.ejim.2019.11.016" target="_blank" rel="noopener">doi: 10.1016/j.ejim.2019.11.016</a></li>
+            <li>Soni NJ, Schnobrich D, Mathews BK, Tierney DM, Jensen TP, Dancel R, et al. Point-of-Care Ultrasound for Hospitalists: A Position Statement of the Society of Hospital Medicine. J Hosp Med. 2019;14:E1-E6. <a href="https://doi.org/10.12788/jhm.3079" target="_blank" rel="noopener">doi: 10.12788/jhm.3079</a></li>
+            <li>Poppleton A, Tsukagoshi S, Vinker S, Heritier F, Frappé P, Dupont F, et al. World Organization of National Colleges, Academies and Academic Associations of General Practitioners and Family Physicians (WONCA) Europe position paper on the use of point-of-care ultrasound (POCUS) in primary care. Prim Health Care Res Dev. 2024;25:e21. <a href="https://doi.org/10.1017/S1463423624000112" target="_blank" rel="noopener">doi: 10.1017/S1463423624000112</a></li>
+            <li>Haskins SC, Bronshteyn Y, Perlas A, El-Boghdadly K, Zimmerman J, Silva M, et al. American Society of Regional Anesthesia and Pain Medicine expert panel recommendations on point-of-care ultrasound education and training for regional anesthesiologists and pain physicians-part II: recommendations. Reg Anesth Pain Med. 2021;46(12):1048-1060. <a href="https://doi.org/10.1136/rapm-2021-102561" target="_blank" rel="noopener">doi: 10.1136/rapm-2021-102561</a></li>
+            <li>De Robertis V, Bilardo CM, Abu-Rustum R, Poon LC, Kamel R, Manieri Rocha R, et al. ISUOG Practice Guidelines: point-of-care ultrasound in obstetrics and gynecology. Ultrasound Obstet Gynecol. 2026;67(1):116-127. <a href="https://doi.org/10.1002/uog.70122" target="_blank" rel="noopener">doi: 10.1002/uog.70122</a></li>
+            <li>Stewart DL, Elsayed Y, Fraga MV, Coley BD, Annam A, Milla SS. Use of Point-of-Care Ultrasonography in the NICU for Diagnostic and Procedural Purposes. Pediatrics. 2022;150(6):e2022060053. <a href="https://doi.org/10.1542/peds.2022-060053" target="_blank" rel="noopener">doi: 10.1542/peds.2022-060053</a></li>
+            <li>Singh Y, Tissot C, Fraga MV, Yousef N, Cortes RG, Lopez J, et al. International evidence-based guidelines on Point of Care Ultrasound (POCUS) for critically ill neonates and children issued by the POCUS Working Group of the European Society of Paediatric and Neonatal Intensive Care (ESPNIC). Crit Care. 2020;24(1):65. <a href="https://doi.org/10.1186/s13054-020-2787-9" target="_blank" rel="noopener">doi: 10.1186/s13054-020-2787-9</a></li>
+            <li>Koratala A, Argaiz ER, Romero-González G, Reisinger N, Anwar S, Beaubien-Souligny W, et al. Point-of-care ultrasound training in nephrology: a position statement by the International Alliance for POCUS in Nephrology. Clin Kidney J. 2024;17(11):sfae245. <a href="https://doi.org/10.1093/ckj/sfae245" target="_blank" rel="noopener">doi: 10.1093/ckj/sfae245</a></li>
+            <li>Pereira J, Bass GA, Mariani D, Dumbrava BD, Casamassima A, da Silva AR, et al. Surgeon-performed point-of-care ultrasound for acute cholecystitis: indications and limitations: a European Society for Trauma and Emergency Surgery (ESTES) consensus statement. Eur J Trauma Emerg Surg. 2020;46(1):173-183. <a href="https://doi.org/10.1007/s00068-019-01197-z" target="_blank" rel="noopener">doi: 10.1007/s00068-019-01197-z</a></li>
+            <li>Laursen CB, Clive A, Hallifax R, Pietersen PI, Asciak R, Davidsen JR, et al. European Respiratory Society statement on thoracic ultrasound. Eur Respir J. 2021;57(3):2001519. <a href="https://doi.org/10.1183/13993003.01519-2020" target="_blank" rel="noopener">doi: 10.1183/13993003.01519-2020</a></li>
+            <li>American Academy of Otolaryngology-Head and Neck Surgery. Position Statement: Surgeon Performed Neck Ultrasound. 2016, revised April 2025. <a href="https://www.entnet.org/resource/position-statement-surgeon-performed-neck-ultrasound/" target="_blank" rel="noopener">https://www.entnet.org/resource/position-statement-surgeon-performed-neck-ultrasound/</a></li>
+            <li>Chavannes M, Dolinger MT, Cohen-Mekelburg S, Abraham B. AGA Clinical Practice Update on the Role of Intestinal Ultrasound in Inflammatory Bowel Disease: Commentary. Clin Gastroenterol Hepatol. 2024;22(9):1790-1795. <a href="https://doi.org/10.1016/j.cgh.2024.04.039" target="_blank" rel="noopener">doi: 10.1016/j.cgh.2024.04.039</a></li>
+            <li>Dietrich CF, Goudie A, Chiorean L, Cui XW, Gilja OH, Dong Y, et al. Point of Care Ultrasound: A WFUMB Position Paper. Ultrasound Med Biol. 2017;43(1):49-58. <a href="https://doi.org/10.1016/j.ultrasmedbio.2016.06.021" target="_blank" rel="noopener">doi: 10.1016/j.ultrasmedbio.2016.06.021</a></li>
+            <li>Kakamad FH, Mohammed SH, Abdalla BA, Hussein DA, Hammood ZD, Kakamad SH, et al. Non-Recommended Publishing Lists: Strategies for Detecting Deceitful Journals. Barw Med J. 2026;4(1):33-41. <a href="https://doi.org/10.58742/bmj.v4i1.227" target="_blank" rel="noopener">doi: 10.58742/bmj.v4i1.227</a></li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card" id="q-signature">
+        <label>Signature <span class="star">*</span></label>
+        <div class="pad-wrap">
+          <canvas id="pad"></canvas>
+          <div class="pad-placeholder" id="padPlaceholder">Sign here with your finger or mouse</div>
+        </div>
+        <div class="pad-actions"><button type="button" class="btn-clear" id="clearBtn">Clear signature</button></div>
+        <div class="error">Please sign in the box</div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn-submit" id="submitBtn">Submit</button>
+        <span class="form-error" id="formError"></span>
+      </div>
+    </div>
+
+    <div id="doneView" class="card header done" style="display:none">
+      <h2>Point of Care Ultrasound</h2>
+      <p>Your response has been recorded. Thank you.</p>
+      <button type="button" class="link-btn" id="againBtn">Submit another response</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var canvas = document.getElementById('pad');
+      var ctx = canvas.getContext('2d');
+      var placeholder = document.getElementById('padPlaceholder');
+      var drawing = false;
+      var hasInk = false;
+      var last = null;
+
+      function resizeCanvas() {
+        var ratio = Math.max(window.devicePixelRatio || 1, 1);
+        var rect = canvas.getBoundingClientRect();
+        var saved = hasInk ? canvas.toDataURL() : null;
+        canvas.width = Math.round(rect.width * ratio);
+        canvas.height = Math.round(rect.height * ratio);
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#111';
+        if (saved) {
+          var img = new Image();
+          img.onload = function () { ctx.drawImage(img, 0, 0, rect.width, rect.height); };
+          img.src = saved;
+        }
+      }
+
+      function point(e) {
+        var rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      canvas.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        drawing = true;
+        last = point(e);
+        if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+        ctx.beginPath();
+        ctx.arc(last.x, last.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+        ctx.fillStyle = '#111';
+        ctx.fill();
+        markInk();
+      });
+      canvas.addEventListener('pointermove', function (e) {
+        if (!drawing) return;
+        e.preventDefault();
+        var p = point(e);
+        ctx.beginPath();
+        ctx.moveTo(last.x, last.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        last = p;
+      });
+      function stop() { drawing = false; last = null; }
+      canvas.addEventListener('pointerup', stop);
+      canvas.addEventListener('pointercancel', stop);
+      canvas.addEventListener('pointerleave', stop);
+
+      // Keep the page still while signing: phones otherwise scroll when a finger moves in the box.
+      ['touchstart', 'touchmove', 'touchend'].forEach(function (type) {
+        canvas.addEventListener(type, function (e) {
+          if (e.cancelable) e.preventDefault();
+        }, { passive: false });
+      });
+
+      function markInk() {
+        hasInk = true;
+        placeholder.style.display = 'none';
+        document.getElementById('q-signature').classList.remove('invalid');
+      }
+
+      function clearPad() {
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.restore();
+        hasInk = false;
+        placeholder.style.display = 'flex';
+      }
+
+      document.getElementById('clearBtn').addEventListener('click', clearPad);
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function setInvalid(id, bad) {
+        document.getElementById(id).classList.toggle('invalid', bad);
+        return !bad;
+      }
+
+      ['name', 'specialty', 'phone'].forEach(function (id) {
+        document.getElementById(id).addEventListener('input', function () {
+          document.getElementById('q-' + id).classList.remove('invalid');
+        });
+      });
+
+      var submitBtn = document.getElementById('submitBtn');
+      var formError = document.getElementById('formError');
+      var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyPrxXEsOMtK6Oz9DxYkX1xmQiMsPXeLWAjbHIgTDjSqJuCrgAljauMwAcFQ10xsSr21A/exec';
+      // One id per person, so pressing Submit again after a dropped connection is not saved twice.
+      var newId = function () { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12); };
+      var submissionId = newId();
+
+      submitBtn.addEventListener('click', function () {
+        formError.textContent = '';
+        var name = document.getElementById('name').value.trim();
+        var specialty = document.getElementById('specialty').value.trim();
+        var phone = document.getElementById('phone').value.replace(/[\s()-]/g, '');
+
+        var ok = true;
+        ok = setInvalid('q-name', !name) && ok;
+        ok = setInvalid('q-specialty', !specialty) && ok;
+        ok = setInvalid('q-phone', !/^\+?[0-9]{8,15}$/.test(phone)) && ok;
+        ok = setInvalid('q-signature', !hasInk) && ok;
+        if (!ok) {
+          var firstBad = document.querySelector('.card.invalid');
+          if (firstBad) firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting…';
+        // Sent without any Google sign-in (credentials: 'omit'), so it does not matter
+        // how many Google accounts the person has open in this browser.
+        fetch(SCRIPT_URL, {
+          method: 'POST',
+          credentials: 'omit',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ id: submissionId, name: name, specialty: specialty, phone: phone, signature: canvas.toDataURL('image/png') })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (!res || res.ok !== true) throw { shown: (res && res.error) || 'Something went wrong. Please try again.' };
+            document.getElementById('formView').style.display = 'none';
+            document.getElementById('doneView').style.display = 'block';
+            window.scrollTo(0, 0);
+          })
+          .catch(function (err) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit';
+            formError.textContent = (err && err.shown) || 'Your response could not be sent. Please check your internet connection and press Submit again.';
+          });
+      });
+
+      document.getElementById('againBtn').addEventListener('click', function () {
+        ['name', 'specialty', 'phone'].forEach(function (id) { document.getElementById(id).value = ''; });
+        clearPad();
+        submissionId = newId();
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit';
+        document.getElementById('doneView').style.display = 'none';
+        document.getElementById('formView').style.display = 'block';
+        resizeCanvas();
+      });
+    })();
+  </script>
+</body>
+</html>
