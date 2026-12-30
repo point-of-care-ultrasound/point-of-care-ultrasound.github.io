@@ -77,10 +77,10 @@
       border-radius: 6px;
       background: #fafafa;
       height: 220px;
-      touch-action: none;
-      overscroll-behavior: contain;
+      touch-action: pan-y;
     }
-    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .pad-wrap.on { border: 1px solid #673ab7; box-shadow: 0 0 0 1px #673ab7; touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: inherit; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     .pad-placeholder {
       position: absolute; inset: 0;
       display: flex; align-items: center; justify-content: center;
@@ -130,6 +130,16 @@
         <label for="phone">Phone no. <span class="star">*</span></label>
         <input type="tel" id="phone" dir="ltr" autocomplete="tel" inputmode="tel" placeholder="Your answer" maxlength="20">
         <div class="error">Please enter a valid phone number (digits only)</div>
+      </div>
+
+      <div class="card" id="q-signature">
+        <label>Signature <span class="star">*</span></label>
+        <div class="pad-wrap">
+          <canvas id="pad"></canvas>
+          <div class="pad-placeholder" id="padPlaceholder">Sign here with your finger or mouse</div>
+        </div>
+        <div class="pad-actions"><button type="button" class="btn-clear" id="clearBtn">Clear signature</button></div>
+        <div class="error">Please sign in the box</div>
       </div>
 
       <div class="card wide">
@@ -183,16 +193,6 @@
         </details>
       </div>
 
-      <div class="card" id="q-signature">
-        <label>Signature <span class="star">*</span></label>
-        <div class="pad-wrap">
-          <canvas id="pad"></canvas>
-          <div class="pad-placeholder" id="padPlaceholder">Sign here with your finger or mouse</div>
-        </div>
-        <div class="pad-actions"><button type="button" class="btn-clear" id="clearBtn">Clear signature</button></div>
-        <div class="error">Please sign in the box</div>
-      </div>
-
       <div class="actions">
         <button type="button" class="btn-submit" id="submitBtn">Submit</button>
         <span class="form-error" id="formError"></span>
@@ -217,7 +217,8 @@
 
       function resizeCanvas() {
         var ratio = Math.max(window.devicePixelRatio || 1, 1);
-        var rect = canvas.getBoundingClientRect();
+        var rect = { width: canvas.offsetWidth, height: canvas.offsetHeight };
+        if (hasInk && canvas.width === Math.round(rect.width * ratio)) return; // only the address bar moved
         var saved = hasInk ? canvas.toDataURL() : null;
         canvas.width = Math.round(rect.width * ratio);
         canvas.height = Math.round(rect.height * ratio);
@@ -238,36 +239,84 @@
         return { x: e.clientX - rect.left, y: e.clientY - rect.top };
       }
 
-      canvas.addEventListener('pointerdown', function (e) {
-        e.preventDefault();
+      // On a touch screen the box starts off: a swipe over it scrolls the page and draws nothing.
+      // A tap, or a stroke that starts sideways, turns it on. It turns off again 3 seconds after
+      // the last stroke, or once scrolled out of view.
+      var wrap = canvas.parentNode;
+      var touchScreen = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      var on = false;
+      var pending = null;
+      var offTimer = null;
+      function setOn(value) {
+        on = value;
+        wrap.classList.toggle('on', on);
+        placeholder.textContent = !touchScreen ? 'Sign here with your mouse' : on ? 'Now sign here with your finger' : 'Tap here, then sign with your finger';
+      }
+      setOn(false);
+      if (window.IntersectionObserver) {
+        new IntersectionObserver(function (entries) {
+          if (!entries[entries.length - 1].isIntersecting) setOn(false);
+        }).observe(wrap);
+      }
+
+      function startStroke(p) {
+        clearTimeout(offTimer);
         drawing = true;
-        last = point(e);
-        if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+        last = p;
         ctx.beginPath();
-        ctx.arc(last.x, last.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
         ctx.fillStyle = '#111';
         ctx.fill();
         markInk();
-      });
-      canvas.addEventListener('pointermove', function (e) {
-        if (!drawing) return;
-        e.preventDefault();
-        var p = point(e);
+      }
+      function lineTo(p) {
         ctx.beginPath();
         ctx.moveTo(last.x, last.y);
         ctx.lineTo(p.x, p.y);
         ctx.stroke();
         last = p;
+      }
+
+      canvas.addEventListener('pointerdown', function (e) {
+        if (!e.isPrimary) return;
+        if (e.pointerType === 'touch' && !on) { pending = point(e); return; }
+        e.preventDefault();
+        if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+        startStroke(point(e));
       });
-      function stop() { drawing = false; last = null; }
-      canvas.addEventListener('pointerup', stop);
+      canvas.addEventListener('pointermove', function (e) {
+        if (!e.isPrimary) return;
+        var p = point(e);
+        if (pending) {
+          if (Math.abs(p.x - pending.x) < 8 || Math.abs(p.x - pending.x) < Math.abs(p.y - pending.y)) return;
+          setOn(true);
+          startStroke(pending);
+          pending = null;
+        }
+        if (!drawing) return;
+        e.preventDefault();
+        lineTo(p);
+      });
+      function stop() {
+        if (drawing && touchScreen) { clearTimeout(offTimer); offTimer = setTimeout(function () { setOn(false); }, 3000); }
+        drawing = false;
+        last = null;
+        pending = null;
+      }
+      canvas.addEventListener('pointerup', function (e) {
+        if (pending) {
+          var p = point(e);
+          if (Math.abs(p.x - pending.x) < 10 && Math.abs(p.y - pending.y) < 10) setOn(true);
+        }
+        stop();
+      });
       canvas.addEventListener('pointercancel', stop);
       canvas.addEventListener('pointerleave', stop);
 
       // Keep the page still while signing: phones otherwise scroll when a finger moves in the box.
-      ['touchstart', 'touchmove', 'touchend'].forEach(function (type) {
+      ['touchstart', 'touchmove'].forEach(function (type) {
         canvas.addEventListener(type, function (e) {
-          if (e.cancelable) e.preventDefault();
+          if (on && e.cancelable) e.preventDefault();
         }, { passive: false });
       });
 
